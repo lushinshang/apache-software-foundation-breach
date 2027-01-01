@@ -385,6 +385,13 @@ html[data-theme="dark"] .dg-badge-ok {
 <section class="summary-card" aria-labelledby="sec-1">
 <h2 id="sec-1">先看重點</h2>
 <ul><li><strong>發生了什麼</strong>：2026 年 12 月 8 日，ASF 發現內部基礎設施遭未授權存取，追查至一台對外公開、提供測試管理員憑證的 Apache Syncope 展示實例（12 月 8 日是發現日，首次入侵日期尚未公開）。</li><li><strong>核心漏洞</strong>：<strong>CVE-2026-149407</strong>（弱點分類編號 CWE-653，隔離或區隔不當）。受影響版本的 Syncope 預設附帶 ConnId CMD 連接器套件，具備建立或更新連接器權限的管理員，<strong>不必儲存設定</strong>就能透過測試功能，以 Syncope Core 處理程序的權限執行任意作業系統指令。</li><li><strong>影響與邊界</strong>：已確認「部分內部系統、備份與其中的憑證」遭到<strong>存取</strong>；<strong>是否遭複製或外傳、以及後續進入內網的實際路徑，官方均未說明</strong>。ASF 表示「不認為」任何專案原始碼或正式釋出版本受影響。</li><li><strong>修補不只是升版</strong>：Syncope <code>4.1.5</code> 與 <code>4.2.0</code> 已於 <strong>2026 年 12 月 18 日</strong>釋出並不再預設附帶該套件（12 月 21 日公開公告）。官方明確要求：<strong>所有版本（含升級後）均應檢查設定的 <code>bundles</code> 目錄，若存在 CMD 連接器 JAR 檔就移除，並重新啟動所有 Core 實例。</strong></li><li><strong>評分與評估快照</strong>：Apache 作為 CNA 在 CVE 與 Syncope 公告中將嚴重度列為 <code>important</code>；CISA-ADP 給予 CVSS 3.1 <code>7.2 HIGH</code>。CISA-ADP 於 12 月 21 日 14:48 UTC 留下的 SSVC（協助判斷修補優先順序的分類法）快照記為 <code>Exploitation: none</code>、<code>Automatable: no</code>、<code>Technical Impact: total</code>，原因未公開，不能據此排除實際利用。</li></ul>
+<h3>白話三問：怎麼發生？被駭怎麼做？沒被駭怎麼準備？</h3>
+<ol class="takeaways"><li><strong>這是怎麼發生的？</strong></li></ol>
+<p>不是高深莫測的魔法，而是「公開提供測試管理員憑證的展示站」撞上「預設附帶能執行作業系統指令的連接器」（CVE-2026-149407）。12 月 8 日 ASF 發現異常並追查到這台 Syncope 展示實例，確認部分內部系統、備份與其中的憑證遭存取；但首次入侵時間、從展示站進入內網的具體路徑與備份是否遭複製，官方均未公開。</p>
+<ol class="takeaways"><li><strong>發現被駭之後要怎麼做？</strong></li></ol>
+<p>先止血再查範圍：立刻下線出事的公開服務與關閉存取路徑；若用受影響的 Syncope，除升級至 <code>4.1.5</code>／<code>4.2.0</code> 外，<strong>所有版本皆應檢查 <code>bundles</code> 目錄、移除 ConnId CMD JAR 並重啟所有 Core 實例</strong>；接著依暴露範圍輪替憑證並撤銷既有工作階段，回溯 Core 子程序與備份讀取紀錄，最後清楚通知需要行動的對象。</p>
+<ol class="takeaways"><li><strong>沒被駭之前，要怎麼自我檢查與加強準備？</strong></li></ol>
+<p>盤點所有對外 Demo、測試與 UAT 環境，確認有無高權限預設帳密、能不能連回內網或備份網段；把展示環境當成「可能已被攻陷的主機」隔離，拔除高風險權限並定時重建；平時建立「備份 → 內含憑證 → 擁有者 → 輪替程序」清冊，別等出事才查誰還在用舊鑰匙。</p>
 <hr>
 </section>
 <h2 id="sec-2">一、先分清三種受影響對象</h2>
