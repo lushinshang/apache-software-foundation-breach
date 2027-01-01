@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 1280" role="img" aria-label="已知入口、CVE 機制與未公開區段（CVE-2026-149407）">
+<style>
+  text { font-family: 'PingFang TC','Hiragino Sans CNS','Noto Sans TC','Microsoft JhengHei',sans-serif; }
+  .fade { opacity: 0.35; animation: reveal 0.4s ease-out forwards; }
+  .d1 { animation-delay: 0.05s; }
+  .d2 { animation-delay: 0.2s; }
+  .d3 { animation-delay: 0.35s; }
+  .d4 { animation-delay: 0.5s; }
+  .d5 { animation-delay: 0.65s; }
+  .flow { stroke-dasharray: 10 8; animation: dash 0.9s ease-out 0.1s 1 forwards; }
+  @keyframes reveal { from { opacity: 0.35; } to { opacity: 1; } }
+  @keyframes dash { from { stroke-dashoffset: 36; } to { stroke-dashoffset: 0; } }
+  @media (prefers-reduced-motion: reduce) {
+    .fade { animation: none !important; opacity: 1 !important; }
+    .flow { animation: none !important; stroke-dasharray: none !important; }
+  }
+</style>
+<rect width="720" height="1280" rx="14" fill="#f5f7f9" stroke="#d4dce4" stroke-width="2"/>
+<text x="40" y="64" font-size="28" font-weight="800" fill="#11161d">已知入口、CVE 機制與未公開區段</text>
+<text x="40" y="102" font-size="28" font-weight="800" fill="#11161d">CVE-2026-149407 示意圖</text>
+<text x="40" y="144" font-size="25" fill="#4b5563">註：未公開存取路徑以虛線標示</text>
+<g class="fade d1">
+  <rect x="40" y="180" width="640" height="180" rx="10" fill="#ebf4ff" stroke="#1f5f99" stroke-width="3"/>
+  <rect x="40" y="180" width="640" height="48" rx="8" fill="#1f5f99"/>
+  <text x="360.0" y="213" text-anchor="middle" font-size="26" font-weight="700" fill="#ffffff">1. 公開入口</text>
+  <text x="360.0" y="280" text-anchor="middle" font-size="29" font-weight="800" fill="#11161d">Syncope 展示環境</text>
+  <text x="360.0" y="326" text-anchor="middle" font-size="25" fill="#374151">預設提供管理員測試帳密</text>
+</g>
+<line class="fade d1" x1="360.0" y1="364" x2="360.0" y2="407" stroke="#9a3412" stroke-width="4"/>
+<polygon class="fade d1" points="360.0,407 349.0,393 371.0,393" fill="#9a3412"/>
+<g class="fade d2">
+  <rect x="40" y="415" width="640" height="180" rx="10" fill="#fff7ed" stroke="#9a3412" stroke-width="3"/>
+  <rect x="40" y="415" width="640" height="48" rx="8" fill="#9a3412"/>
+  <text x="360.0" y="448" text-anchor="middle" font-size="26" font-weight="700" fill="#ffffff">2. 元件漏洞機制</text>
+  <text x="360.0" y="515" text-anchor="middle" font-size="29" font-weight="800" fill="#11161d">ConnId CMD 連接器</text>
+  <text x="360.0" y="561" text-anchor="middle" font-size="25" fill="#374151">免存檔即可測試執行 OS 指令</text>
+</g>
+<line class="fade d2" x1="360.0" y1="599" x2="360.0" y2="642" stroke="#6b7280" stroke-width="4" stroke-dasharray="7 6"/>
+<polygon class="fade d2" points="360.0,642 349.0,628 371.0,628" fill="#6b7280"/>
+<g class="fade d3">
+  <rect x="40" y="650" width="640" height="180" rx="10" fill="#f3f4f6" stroke="#6b7280" stroke-width="3" stroke-dasharray="10 7"/>
+  <rect x="40" y="650" width="640" height="48" rx="8" fill="#6b7280"/>
+  <text x="360.0" y="683" text-anchor="middle" font-size="26" font-weight="700" fill="#ffffff">3. 未公開存取路徑</text>
+  <text x="360.0" y="750" text-anchor="middle" font-size="29" font-weight="800" fill="#11161d">官方未說明細節</text>
+  <text x="360.0" y="796" text-anchor="middle" font-size="25" fill="#374151">官方僅確認追查到此展示實例</text>
+</g>
+<line class="fade d3" x1="360.0" y1="834" x2="360.0" y2="877" stroke="#6b7280" stroke-width="4" stroke-dasharray="7 6"/>
+<polygon class="fade d3" points="360.0,877 349.0,863 371.0,863" fill="#6b7280"/>
+<g class="fade d4">
+  <rect x="40" y="885" width="640" height="180" rx="10" fill="#fef2f2" stroke="#991b1b" stroke-width="3"/>
+  <rect x="40" y="885" width="640" height="48" rx="8" fill="#991b1b"/>
+  <text x="360.0" y="918" text-anchor="middle" font-size="26" font-weight="700" fill="#ffffff">4. 已確認觸及範圍</text>
+  <text x="360.0" y="985" text-anchor="middle" font-size="29" font-weight="800" fill="#11161d">內部系統、備份與憑證</text>
+  <text x="360.0" y="1031" text-anchor="middle" font-size="25" fill="#374151">是否遭複製尚無官方確認</text>
+</g>
+<g class="fade d5">
+  <rect x="40" y="1105" width="640" height="135" rx="10" fill="#ebf4f2" stroke="#006154" stroke-width="3"/>
+  <text x="360.0" y="1156" text-anchor="middle" font-size="28" font-weight="800" fill="#006154">官方當前判斷（非已證實零影響）</text>
+  <text x="360.0" y="1204" text-anchor="middle" font-size="25" fill="#11161d">ASF 不認為任何專案原始碼或正式釋出版本受影響</text>
+</g>
+</svg>

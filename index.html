@@ -1,0 +1,614 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2714%27 fill=%27%230f7b6c%27/%3E%3Cpath d=%27M12 46 26 30l8 8 18-22%27 stroke=%27white%27 stroke-width=%277%27 fill=%27none%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E">
+<title>公開 Demo 送出管理員帳密：Apache 軟體基金會遭駭事件導讀</title>
+<meta name="description" content="從公開 Apache Syncope 展示環境一路追到內部備份與憑證：依據 ASF 官方公告、CVE-2026-149407 與 CISA ADP 紀錄，拆解信任邊界失守的機制、已知與未公開範圍，以及修補後仍必須手動檢查的關鍵步驟。">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:title" content="公開 Demo 送出管理員帳密：Apache 軟體基金會遭駭事件導讀">
+<meta property="og:description" content="從公開 Apache Syncope 展示環境一路追到內部備份與憑證：依據 ASF 官方公告、CVE-2026-149407 與 CISA ADP 紀錄，拆解信任邊界失守的機制、已知與未公開範圍，以及修補後仍必須手動檢查的關鍵步驟。">
+<meta property="og:image" content="https://lushinshang.github.io/apache-software-foundation-breach/images/og-hero.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="無文字社論插畫：左側透明公開展示隔間裡放著發光鑰匙，一條橘色光束穿過未隔離的管線進入中央存放備份與鑰匙圈的暗室，右側則由厚重鋼鐵隔離牆守護發光的青綠色程式庫與釋出檔案。">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="公開 Demo 送出管理員帳密：Apache 軟體基金會遭駭事件導讀">
+<meta name="twitter:description" content="從公開 Apache Syncope 展示環境一路追到內部備份與憑證：依據 ASF 官方公告、CVE-2026-149407 與 CISA ADP 紀錄，拆解信任邊界失守的機制、已知與未公開範圍，以及修補後仍必須手動檢查的關鍵步驟。">
+<meta name="twitter:image" content="https://lushinshang.github.io/apache-software-foundation-breach/images/og-hero.jpg">
+<meta property="og:url" content="https://lushinshang.github.io/apache-software-foundation-breach/">
+<style>
+:root{
+  --bg:#f9f7f4; --surface:#fffdf9; --ink:#1a1a1a; --muted:#5f5b54; --line:#e4dfd6;
+  --accent:#0f7b6c; --accent-ink:#0b5c51; --note:#f0ebe1; --code:#ece6d8; --link:#1f5f99;
+  --card:#fff6e8; --card-line:#e8c99a; --shadow:0 6px 24px rgba(40,30,10,.08);
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#1b1a18; --surface:#26241f; --ink:#ece8de; --muted:#aaa497; --line:#3a3730;
+    --accent:#4fc1ad; --accent-ink:#7fd6c6; --note:#2f2c25; --code:#33302a; --link:#8fbde8;
+    --card:#2d2820; --card-line:#5b4a30; --shadow:0 6px 24px rgba(0,0,0,.35);}
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+body{margin:0;background:var(--bg);color:var(--ink);overflow-x:hidden;
+  font:17px/1.7 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;letter-spacing:0}
+.skip{position:absolute;left:-999px;top:0;background:var(--accent);color:#fff;padding:8px 14px;z-index:300}
+.skip:focus{left:8px;top:8px}
+nav.toc{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--bg) 92%,transparent);
+  backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav.toc ul{list-style:none;margin:0 auto;padding:0 16px;max-width:1120px;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none;
+  white-space:nowrap;-webkit-overflow-scrolling:touch;min-height:52px;align-items:center}
+nav.toc ul::-webkit-scrollbar{display:none}
+nav.toc a{display:inline-block;padding:8px 12px;border-radius:999px;color:var(--muted);text-decoration:none;font-size:14px;min-height:36px}
+nav.toc a:hover,nav.toc a:focus-visible{background:var(--note);color:var(--ink)}
+a{color:var(--link);overflow-wrap:anywhere}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.page{max-width:1120px;margin:0 auto;padding:0 20px 80px}
+header.hero{padding:56px 0 8px;text-align:center}
+.eyebrow{margin:0 0 8px;color:var(--accent-ink);font-weight:700;letter-spacing:0;font-size:14px}
+h1{margin:0 auto 14px;max-width:820px;font-size:clamp(1.7rem,1.2rem + 2vw,2.6rem);line-height:1.3;text-wrap:balance}
+.byline{margin:0 0 6px;color:var(--muted);font-size:14px}
+.video-link{margin:0 0 28px;font-size:14px}
+figure{margin:32px 0}
+figure img{display:block;width:100%;height:auto;aspect-ratio:var(--ar-d,16/9);object-fit:contain;border-radius:12px;
+  box-shadow:var(--shadow);background:var(--surface);cursor:zoom-in}
+@media (max-width:640px){figure picture img{aspect-ratio:var(--ar-m,9/16)}}
+@media (max-width:640px){figure.hero-figure picture img{max-width:300px;margin:0 auto}}
+figure.hero-figure{max-width:720px;margin-left:auto;margin-right:auto}
+hr{border:0;border-top:1px solid var(--line);margin:40px 0}
+p.figcap{margin:-18px auto 1.4em;text-align:center;font-size:14px;color:var(--muted)}
+figcaption{margin:10px auto 0;max-width:720px;font-size:14px;line-height:1.55;color:var(--muted);text-align:center}
+article{max-width:720px;margin:0 auto}
+article figure.section-figure{margin-left:50%;transform:translateX(-50%);width:min(860px,calc(100vw - 32px))}
+h2{margin:56px 0 12px;font-size:1.55rem;line-height:1.4;scroll-margin-top:72px;text-wrap:balance;
+  border-left:5px solid var(--accent);padding-left:14px;margin-left:-19px}
+h3{margin:36px 0 8px;font-size:1.2rem;line-height:1.45}
+p{margin:0 0 1.1em}
+ul,ol{margin:0 0 1.2em;padding-left:1.4em}
+li{margin:.35em 0}
+strong{font-weight:700}
+code{background:var(--code);padding:.1em .4em;border-radius:5px;font:0.9em ui-monospace,SFMono-Regular,Menlo,monospace;word-break:break-word}
+section.summary-card{background:var(--card);border:1px solid var(--card-line);border-radius:14px;padding:6px 22px 10px;margin:24px 0 8px;box-shadow:var(--shadow)}
+section.summary-card h2{margin:14px 0 8px;font-size:1.2rem;border-left:0;padding-left:0;margin-left:0}
+section.summary-card p{margin:0 0 .8em;font-size:16.5px}
+ol.takeaways{padding-left:1.6em}
+ol.takeaways li{margin:.8em 0;padding-left:.2em}
+ol.takeaways li::marker{color:var(--accent-ink);font-weight:700}
+ul.sources li{overflow-wrap:anywhere}
+aside.note{background:var(--note);border-left:4px solid var(--accent);border-radius:8px;padding:12px 16px;margin:0 0 1.6em;font-size:15px;color:var(--ink)}
+aside.note p,aside.note ul{margin:0 0 .6em}
+aside.note ul{padding-left:1.3em}
+figure.diagram{margin:28px 0}
+.mermaid-scroll{overflow-x:auto;max-width:100%;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;-webkit-overflow-scrolling:touch}
+.mermaid-scroll pre{margin:0;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre;color:var(--ink)}
+.mermaid-scroll svg{display:block;margin:0 auto;height:auto;max-width:100%}
+.table-scroll{overflow-x:auto;margin:0 0 1.6em;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.table-scroll table{border-collapse:collapse;width:100%;min-width:560px;font-size:15px;line-height:1.55}
+.table-scroll th,.table-scroll td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.table-scroll th{background:var(--note);font-weight:700}
+.table-scroll tr:last-child td{border-bottom:0}
+.table-scroll td.k{font-weight:600;white-space:nowrap}
+.table-scroll td.nw{white-space:nowrap}
+.table-scroll.wide{margin-left:50%;transform:translateX(-50%);width:min(1040px,calc(100vw - 32px))}
+@media (max-width:640px){.table-scroll.wide{margin-left:0;transform:none;width:auto}}
+@media (max-width:640px){
+  .table-scroll{overflow-x:visible}
+  .table-scroll table{min-width:0}
+  .table-scroll thead{position:absolute;left:-9999px}
+  .table-scroll tr,.table-scroll td{display:block}
+  .table-scroll tr{padding:10px 12px;border-bottom:1px solid var(--line)}
+  .table-scroll tr:last-child{border-bottom:0}
+  .table-scroll td{padding:2px 0;border:0}
+  .table-scroll td.k{color:var(--accent-ink);white-space:normal}
+  .table-scroll td.nw{white-space:normal}
+  .table-scroll td::before{content:attr(data-label) "：";font-weight:700;color:var(--muted);font-size:13px}
+}
+
+p.lede{margin:0 auto 10px;max-width:760px;color:var(--muted);font-size:16px;line-height:1.65}
+footer{max-width:720px;margin:64px auto 0;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:14px}
+.lightbox{display:none;position:fixed;inset:0;z-index:200;background:rgba(20,18,14,.9);align-items:center;justify-content:center;padding:24px}
+.lightbox.is-open{display:flex}
+.lightbox img{max-width:96vw;max-height:90vh;width:auto;height:auto;border-radius:8px;box-shadow:0 12px 48px rgba(0,0,0,.5);background:#fff}
+.lightbox button{position:absolute;top:14px;right:14px;min-width:44px;min-height:44px;padding:8px 14px;border:0;border-radius:999px;
+  background:#fff;color:#222;font-size:15px;cursor:pointer}
+@media (max-width:760px){
+  h2{margin-left:0;border-left:0;padding-left:0;border-top:3px solid var(--accent);padding-top:10px}
+}
+@media (max-width:640px){
+  body{font-size:16px}
+  .page{padding:0 16px 64px}
+  header.hero{padding-top:36px}
+  h2{font-size:1.35rem}
+  section.summary-card{padding:4px 16px 8px}
+}
+</style>
+<style data-theme>
+/* theme: security-spec */
+:root{--bg:#f5f7f9;--surface:#ffffff;--ink:#11161d;--muted:#4b5563;--line:#d4dce4;--accent:#007d6c;--accent-ink:#006154;--note:#ebf4f2;--code:#e6edf2;--link:#00578a;--card:#f0f6f5;--card-line:#a7d4cc;--shadow:0 1px 2px rgba(17,22,29,.05),0 12px 32px rgba(17,22,29,.075);--th-signal:#007d6c;--th-on-accent:#ffffff;--th-font-body:"PingFang TC","Hiragino Sans CNS","Noto Sans TC","Microsoft JhengHei",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--th-font-display:"PingFang TC","Hiragino Sans CNS","Noto Sans TC","Microsoft JhengHei",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--th-font-mono:"SF Mono",ui-monospace,"Cascadia Code","JetBrains Mono",Menlo,Monaco,Consolas,monospace;--th-radius:6px;--th-radius-card:6px;--th-radius-note:4px;--th-radius-code:3px;--th-h2-bar-w:2px;--th-h1-size:clamp(1.72rem,1.15rem + 2.35vw,2.95rem);--th-h1-weight:800;--th-h1-spacing:-0.02em;--th-h1-line:1.24;}
+@media (prefers-color-scheme: dark){:root{--bg:#101318;--surface:#171b23;--ink:#e7edf4;--muted:#98a4b5;--line:#27303d;--accent:#14e8cb;--accent-ink:#3bf7dd;--note:#132125;--code:#1f2733;--link:#6ec6ff;--card:#142225;--card-line:#245753;--shadow:0 2px 6px rgba(0,0,0,.38),0 18px 44px rgba(0,0,0,.5);--th-signal:#14e8cb;--th-on-accent:#101318;}}
+.skip{color:var(--th-on-accent)}
+body{font-family:var(--th-font-body)}
+h1,h2,h3{font-family:var(--th-font-display)}
+code,.mermaid-scroll pre{font-family:var(--th-font-mono)}
+h2{margin-left:0;padding-left:0;border-left:0;border-top:2px solid var(--th-signal,var(--accent));padding-top:10px}
+@media (min-width:761px){section.summary-card h2{border-top:0;padding-top:0}}
+header.hero{text-align:left;max-width:720px;margin-left:auto;margin-right:auto}
+header.hero h1,header.hero p.lede{margin-left:0}
+h1{word-break:keep-all;overflow-wrap:anywhere;font-size:var(--th-h1-size);font-weight:var(--th-h1-weight);letter-spacing:var(--th-h1-spacing);line-height:var(--th-h1-line);}
+figure img,.mermaid-scroll,.table-scroll,.lane{border-radius:var(--th-radius)}
+section.summary-card{border-radius:var(--th-radius-card)}
+aside.note{border-radius:var(--th-radius-note)}
+code{border-radius:var(--th-radius-code)}
+</style>
+<style data-polish>
+/* Interactive Explorer & Security-Spec Enhancements (WCAG AA >= 4.5:1) */
+.dg-explorer {
+  margin: 2rem 0;
+  padding: 1.25rem;
+  border: 1px solid var(--line, #d4dce4);
+  border-radius: 6px;
+  background: var(--surface, #ffffff);
+  box-shadow: var(--shadow, 0 1px 2px rgba(17,22,29,.05));
+}
+
+.dg-explorer-title {
+  margin: 0 0 0.35rem 0;
+  font-size: 1.08rem;
+  font-weight: 800;
+  color: var(--ink, #11161d);
+}
+
+.dg-explorer-sub {
+  margin: 0 0 1rem 0;
+  font-size: 0.9rem;
+  color: var(--muted, #4b5563);
+  line-height: 1.5;
+}
+
+.dg-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid var(--line, #d4dce4);
+  padding-bottom: 0.75rem;
+}
+
+/* No delayed background-color transition on buttons for crisp WCAG switching */
+.dg-explorer .dg-tab {
+  appearance: none;
+  border: 1px solid var(--line, #b8c4d0);
+  background: var(--bg, #f5f7f9);
+  color: var(--ink, #11161d);
+  padding: 0.5rem 0.9rem;
+  border-radius: 4px;
+  font-size: 0.92rem;
+  font-weight: 700;
+  cursor: pointer;
+  line-height: 1.3;
+  transition: none;
+}
+
+.dg-explorer .dg-tab:hover {
+  border-color: var(--accent, #007d6c);
+}
+
+.dg-explorer .dg-tab:focus-visible {
+  outline: 2px solid var(--accent, #007d6c);
+  outline-offset: 2px;
+}
+
+/* Explicitly locked WCAG AA active state (>= 4.5:1) */
+html[data-theme="light"] .dg-explorer .dg-tab[aria-selected="true"],
+.dg-explorer .dg-tab[aria-selected="true"] {
+  background: #006154;
+  color: #ffffff;
+  border-color: #006154;
+}
+
+html[data-theme="dark"] .dg-explorer .dg-tab[aria-selected="true"] {
+  background: #14e8cb;
+  color: #101318;
+  border-color: #14e8cb;
+}
+
+.dg-panel {
+  display: none;
+  padding: 0.95rem 1rem;
+  border-radius: 4px;
+  background: var(--note, #ebf4f2);
+  border-left: 3px solid var(--accent, #007d6c);
+  color: var(--ink, #11161d);
+}
+
+.dg-panel.is-active {
+  display: block;
+}
+
+.dg-panel h4 {
+  margin: 0 0 0.5rem 0;
+  font-size: 1rem;
+  color: var(--accent-ink, #006154);
+}
+
+.dg-panel p {
+  margin: 0.4rem 0;
+  font-size: 0.95rem;
+  line-height: 1.65;
+}
+
+.dg-panel ul {
+  margin: 0.5rem 0 0.25rem 1.2rem;
+  padding: 0;
+}
+
+.dg-panel li {
+  margin-bottom: 0.35rem;
+  font-size: 0.94rem;
+  line-height: 1.6;
+}
+
+.dg-status-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 0.75rem;
+  margin-top: 0.65rem;
+}
+
+.dg-status-item {
+  padding: 0.75rem;
+  border: 1px solid var(--line, #d4dce4);
+  border-radius: 4px;
+  background: var(--surface, #ffffff);
+}
+
+.dg-badge {
+  display: inline-block;
+  font-size: 0.78rem;
+  font-weight: 800;
+  padding: 0.15rem 0.45rem;
+  border-radius: 3px;
+  margin-bottom: 0.35rem;
+  letter-spacing: 0.02em;
+}
+
+html[data-theme="light"] .dg-badge-risk,
+.dg-badge-risk {
+  background: #991b1b;
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .dg-badge-risk {
+  background: #fca5a5;
+  color: #101318;
+}
+
+html[data-theme="light"] .dg-badge-warn,
+.dg-badge-warn {
+  background: #92400e;
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .dg-badge-warn {
+  background: #fcd34d;
+  color: #101318;
+}
+
+html[data-theme="light"] .dg-badge-ok,
+.dg-badge-ok {
+  background: #006154;
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .dg-badge-ok {
+  background: #14e8cb;
+  color: #101318;
+}
+
+.dg-checklist label {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  margin: 0.5rem 0;
+  cursor: pointer;
+  font-size: 0.94rem;
+  line-height: 1.5;
+}
+
+.dg-checklist input[type="checkbox"] {
+  margin-top: 0.25rem;
+  width: 1.05rem;
+  height: 1.05rem;
+  accent-color: #006154;
+  flex-shrink: 0;
+}
+
+.dg-check-summary {
+  margin-top: 0.75rem;
+  padding: 0.6rem 0.85rem;
+  border-radius: 4px;
+  background: var(--surface, #ffffff);
+  border: 1px solid var(--card-line, #a7d4cc);
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--accent-ink, #006154);
+}
+
+/* Version Checker Controls */
+.dg-ver-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.65rem 0 0.8rem 0;
+}
+
+.dg-ver-select {
+  font-size: 0.95rem;
+  font-weight: 600;
+  padding: 0.45rem 0.75rem;
+  border-radius: 4px;
+  border: 1px solid var(--line, #b8c4d0);
+  background: var(--surface, #ffffff);
+  color: var(--ink, #11161d);
+  max-width: 100%;
+}
+
+.dg-ver-result {
+  padding: 0.8rem 0.95rem;
+  border-radius: 4px;
+  background: var(--surface, #ffffff);
+  border: 1px solid var(--line, #d4dce4);
+  font-size: 0.94rem;
+  line-height: 1.6;
+}
+
+</style>
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<nav class="toc" aria-label="章節導覽"><ul><li><a href="#sec-1" title="先看重點">先看重點</a></li><li><a href="#sec-2" title="一、先分清三種受影響對象">三種對象</a></li><li><a href="#sec-3" title="二、CVE-2026-149407 與評分盲區：為什麼 7.2 分仍造成重大影響？">CVE 與機制</a></li><li><a href="#sec-4" title="三、已知範圍與 2026 年 12 月時序">範圍與時序</a></li><li><a href="#sec-5" title="四、互動工具：版本快查、修補檢核與揭露邊界">互動工具</a></li><li><a href="#sec-6" title="五、檢查自家環境：三個重點區塊">檢查重點</a></li><li><a href="#sec-7" title="六、各媒體、機構與評論">媒體與評論</a></li><li><a href="#sec-8" title="製作說明">製作說明</a></li><li><a href="#sec-9" title="來源清單">來源</a></li></ul></nav>
+<div class="page">
+<header class="hero">
+<p class="eyebrow">資安事件深度導讀</p>
+<h1>公開 Demo 送出管理員帳密：Apache 軟體基金會遭駭事件導讀</h1>
+<p class="byline">整理：2027-01-01　資料截至 2027-01-01</p>
+</header>
+<main id="main"><article>
+<figure class="hero-figure"><img src="images/hero-desktop.jpg" alt="無文字社論插畫：左側透明公開展示隔間裡放著發光鑰匙，一條橘色光束穿過未隔離的管線進入中央存放備份與鑰匙圈的暗室，右側則由厚重鋼鐵隔離牆守護發光的青綠色程式庫與釋出檔案。" width="1344" height="756" loading="eager" style="--ar-d:1344/756" tabindex="0" role="button" aria-label="放大圖片：無文字社論插畫：左側透明公開展示隔間裡放著發光鑰匙，一條橘色光束穿過未隔離的管線進入中央存放備份與鑰匙圈的暗室，右側則由厚重鋼鐵隔離牆守護發光的青綠色程式庫與釋出檔案。"><figcaption>無文字社論插畫：左側透明公開展示隔間裡放著發光鑰匙，一條橘色光束穿過未隔離的管線進入中央存放備份與鑰匙圈的暗室，右側則由厚重鋼鐵隔離牆守護發光的青綠色程式庫與釋出檔案。</figcaption></figure>
+<aside class="note"><p>本文的分析、翻譯、撰稿、查證與封面圖皆由 AI 完成，未經人工逐句校稿。完整官方公告與原報導譯本請見 <a href="translation-zh.html">繁體中文全文譯本</a>。</p></aside>
+<p>CVSS 3.1（漏洞嚴重度評分，滿分 10）向量寫著 <code>PR:H</code>——需要高權限。在多數部署裡，這項條件會壓低漏洞的基礎分數；但 2026 年 12 月發生在 Apache 軟體基金會（Apache Software Foundation，以下簡稱 ASF）的事件，提醒防禦團隊不能只靠分數判斷風險：<strong>漏洞仍需具備特定管理權限，但公開展示環境（Demo）主動提供測試管理員憑證，大幅降低了取得必要權限的實際門檻。</strong></p>
+<p>2026 年 12 月 8 日，ASF 發現內部基礎設施的部分區域遭到未授權存取。追查之後，入口是一台對外公開、提供測試管理員憑證的 <a href="https://infra.apache.org/blog/security-notice-2026.html" target="_blank" rel="noopener noreferrer">Apache Syncope 展示實例</a>。公告並未交代憑證的提供方式，也未說明漏洞首次遭利用時是否已為維護團隊所知。受影響版本的 Syncope 預設附帶一顆能執行作業系統指令的連接器元件（<strong>CVE-2026-149407</strong>），而這起事件最終觸及 ASF 的部分內部系統、備份與其中的憑證。</p>
+<p>這篇導讀從 <a href="https://cybersecuritynews.com/apache-software-foundation-breach/" target="_blank" rel="noopener noreferrer">Cyber Security News 的二手報導</a>出發，回查 ASF 官方安全公告、CVE 正式紀錄、Syncope 維護團隊郵件清單與 CISA-ADP（美國 CISA 為 CVE 補充的評估資料），再對照國際與台灣媒體及研究機構的回應。以下分開交代：已確認的事實、官方沒說的部分、Syncope 用戶現在該做的事。</p>
+<section class="summary-card" aria-labelledby="sec-1">
+<h2 id="sec-1">先看重點</h2>
+<ul><li><strong>發生了什麼</strong>：2026 年 12 月 8 日，ASF 發現內部基礎設施遭未授權存取，追查至一台對外公開、提供測試管理員憑證的 Apache Syncope 展示實例（12 月 8 日是發現日，首次入侵日期尚未公開）。</li><li><strong>核心漏洞</strong>：<strong>CVE-2026-149407</strong>（弱點分類編號 CWE-653，隔離或區隔不當）。受影響版本的 Syncope 預設附帶 ConnId CMD 連接器套件，具備建立或更新連接器權限的管理員，<strong>不必儲存設定</strong>就能透過測試功能，以 Syncope Core 處理程序的權限執行任意作業系統指令。</li><li><strong>影響與邊界</strong>：已確認「部分內部系統、備份與其中的憑證」遭到<strong>存取</strong>；<strong>是否遭複製或外傳、以及後續進入內網的實際路徑，官方均未說明</strong>。ASF 表示「不認為」任何專案原始碼或正式釋出版本受影響。</li><li><strong>修補不只是升版</strong>：Syncope <code>4.1.5</code> 與 <code>4.2.0</code> 已於 <strong>2026 年 12 月 18 日</strong>釋出並不再預設附帶該套件（12 月 21 日公開公告）。官方明確要求：<strong>所有版本（含升級後）均應檢查設定的 <code>bundles</code> 目錄，若存在 CMD 連接器 JAR 檔就移除，並重新啟動所有 Core 實例。</strong></li><li><strong>評分與評估快照</strong>：Apache 作為 CNA 在 CVE 與 Syncope 公告中將嚴重度列為 <code>important</code>；CISA-ADP 給予 CVSS 3.1 <code>7.2 HIGH</code>。CISA-ADP 於 12 月 21 日 14:48 UTC 留下的 SSVC（協助判斷修補優先順序的分類法）快照記為 <code>Exploitation: none</code>、<code>Automatable: no</code>、<code>Technical Impact: total</code>，原因未公開，不能據此排除實際利用。</li></ul>
+<hr>
+</section>
+<h2 id="sec-2">一、先分清三種受影響對象</h2>
+<p>每次看到「Apache 基金會遭駭」，網路上很容易誤以為全世界的 Apache 網頁伺服器都出事。這起事件牽涉三種對象，要做的事各不相同。</p>
+<h3>1. 自架 Apache Syncope 用戶</h3>
+<ul><li><strong>狀態</strong>：<code>3.0.0-M0–3.0.16</code>、<code>4.0.0-M0–4.0.9</code>、<code>4.1.0-M0–4.1.4</code> 列於 CVE-2026-149407 受影響範圍（CVE 將範圍以外的版本預設標為 <code>unaffected</code>）。</li><li><strong>該做什麼</strong>：升級至 <code>4.1.5</code> 或 <code>4.2.0</code>；所有版本（含升級後）均應檢查 <code>bundles</code> 目錄、移除殘留 CMD 連接器 JAR 並重啟所有 Core 實例。</li></ul>
+<h3>2. ASF 內部基礎設施</h3>
+<ul><li><strong>狀態</strong>：官方確認部分內部系統、備份與其中的憑證遭未授權存取；Demo 已下線、存取路徑已關閉、可能暴露憑證已更換。</li><li><strong>該做什麼</strong>：追蹤 ASF 後續更新；ASF 已聯繫需採取行動的專案與相關方，若情況有變將再通知其他對象。</li></ul>
+<h3>3. 其他 ASF 專案與下游用戶</h3>
+<ul><li><strong>狀態</strong>：ASF 官方表述為「不認為（do not believe）任何專案原始碼或正式釋出版本受影響」。</li><li><strong>該做什麼</strong>：目前沒有證據要求一般 Apache HTTP Server 等專案用戶緊急換版，但維持簽章與雜湊核對仍是好習慣。</li></ul>
+<p><a href="https://www.inote.tw/apache-syncope-cve-2026-149407-security-incident" target="_blank" rel="noopener noreferrer">海芋小站（inote.tw）的整理</a>也提醒：只架設 Apache HTTP Server、沒裝 Syncope 的單位，不會因為同屬 ASF 旗下就自動命中這次漏洞。同時，<code>do not believe</code> 是調查當下的判斷，嚴格來說不等於已證實零影響。</p>
+<hr>
+<h2 id="sec-3">二、CVE-2026-149407 與評分盲區：為什麼 7.2 分仍造成重大影響？</h2>
+<p><a href="https://www.cve.org/CVERecord?id=CVE-2026-149407" target="_blank" rel="noopener noreferrer">CVE-2026-149407 官方紀錄</a> 與 <a href="https://lists.apache.org/thread.html/jy2o8tkp6qcq3wdsb5tjll7mprtpl8cj" target="_blank" rel="noopener noreferrer">Syncope 維護者郵件清單公告</a> 說明了技術機制：</p>
+<p>Apache Syncope 是一套開源身分與存取管理（IAM）平台，用來管理帳號、群組與權限。受影響版本預設附帶名為 <strong>ConnId CMD connector bundle</strong> 的元件，能依連接器設定檔中的參數執行作業系統指令。</p>
+<p>問題在於 <strong>CWE-653（Improper isolation or compartmentalization，隔離或區隔不當）</strong>：它沒有把「應用程式層級的管理設定」和「底層作業系統的執行權限」分開。管理員只要有建立或更新連接器的權限，<strong>不必存檔</strong>，按下測試設定就能以 Syncope Core 處理程序的權限執行任意指令。若只稽核「已儲存的連接器清單」，可能漏掉未存檔的測試行為；實際有沒有留下紀錄，取決於系統與反向代理的稽核設定。</p>
+<h3>CVSS 與 SSVC 的兩個閱讀陷阱</h3>
+<p>把 <a href="https://nvd.nist.gov/vuln/detail/cve-2026-149407" target="_blank" rel="noopener noreferrer">NVD／CISA-ADP 紀錄</a> 攤開來看，至少有兩件事要分開看：</p>
+<ol class="takeaways"><li><strong>嚴重度歸屬與 <code>PR:H</code> 前提</strong>：Apache 作為 CNA，在 CVE 紀錄與 Syncope 漏洞公告中將嚴重度列為 <code>important</code>（ASF 事件公告本身沒有嚴重度分級）；NVD 尚未提供自己的評分。目前常見的 <code>7.2 HIGH</code> 來自 CISA-ADP 的補充評估，完整向量為：</li></ol>
+<p><code>CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H</code></p>
+<p>分數 <code>7.2</code> 是整條向量的計算結果，無法單獨歸因於 <code>PR:H</code>；但公開 Demo 主動提供測試管理員憑證，確實讓攻擊者取得必要權限的實際門檻大幅降低，CVSS 基礎向量卻不會因此改變。</p>
+<ol class="takeaways"><li><strong>SSVC 快照顯示 <code>Exploitation: none</code></strong>：CISA-ADP 在 <code>2026-12-21T14:48:20Z</code>（比 CVE 正式發布晚約 2 小時 40 分）留下的評估快照，記為 <code>Exploitation: none</code>、<code>Automatable: no</code>、<code>Technical Impact: total</code>。這項評估與 ASF 公告呈現的事件資訊存在落差，落差原因未公開，不能據此排除實際利用，更不該因此跳過威脅獵捕。</li></ol>
+<aside class="note"><p>重點：漏洞分數衡量的是「抽離環境後的技術條件」，不是你家實際上線後的風險。公開帳密後，實際風險升高，分數卻不會跟著變。</p></aside>
+<hr>
+<h2 id="sec-4">三、已知範圍與 2026 年 12 月時序</h2>
+<p>把 ASF 官方公告與 CVE 紀錄拼在一起，可以劃出哪些環節已確認、哪些仍是空白。</p>
+<figure class="section-figure"><picture><source media="(max-width: 640px)" srcset="images/fig-attack-chain-mobile.svg"><img src="images/fig-attack-chain.svg" alt="從公開 Syncope 展示環境到內部備份的範圍與機制示意圖；未公開後續存取路徑以虛線標示，底部註明 ASF 當前不認為專案原始碼或正式釋出版本受影響。" width="1200" height="480" loading="lazy" style="--ar-d:1200/480;--ar-m:720/1280" tabindex="0" role="button" aria-label="放大圖片：從公開 Syncope 展示環境到內部備份的範圍與機制示意圖；未公開後續存取路徑以虛線標示，底部註明 ASF 當前不認為專案原始碼或正式釋出版本受影響。"></picture><figcaption>從公開 Syncope 展示環境到內部備份的範圍與機制示意圖；未公開後續存取路徑以虛線標示，底部註明 ASF 當前不認為專案原始碼或正式釋出版本受影響。</figcaption></figure>
+<p>圖一：已知入口、CVE 機制與未公開區段。ASF 確認存取源自公開 Demo，並觸及部分內部系統、備份與其中的憑證；實際操作、後續存取路徑與是否涉及橫向移動均未公開（虛線標示）。資料：ASF 安全公告（2026-12-21）、CVE-2026-149407。</p>
+<p>有兩處措辭在幾篇報導中寫法不一，讀時值得特別留心：</p>
+<ul><li><strong>憑證存放在哪裡、有沒有被竊走</strong>：ASF 公告原文寫的是 <em>「The access included some internal systems and backups and credentials stored there.」</em> 這個 <code>there</code> 未明確區分憑證存於內部系統、備份或兩者，不能限定為全部存放在備份裡；<a href="https://cybersecuritynews.com/apache-software-foundation-breach/" target="_blank" rel="noopener noreferrer">Cyber Security News</a> 則縮寫成「存放在那些備份裡的憑證」。此外，<a href="https://www.techradar.com/pro/security/apache-software-foundation-reveals-data-breach-says-attackers-gained-access-to-internal-systems-and-backups" target="_blank" rel="noopener noreferrer">TechRadar Pro</a> 使用了「stole（竊取）」，但官方確認的只有<strong>未授權存取</strong>，尚未證實資料遭下載或外傳，也沒有說明憑證儲存格式。</li><li><strong>修補日期與公告日期</strong>：部分媒體把 12 月 21 日寫成修補版發布日。依據 <a href="https://syncope.apache.org/downloads" target="_blank" rel="noopener noreferrer">Apache Syncope 官方下載頁</a> 與維護者在 <a href="https://seclists.org/oss-sec/2026/q4/1275" target="_blank" rel="noopener noreferrer">oss-security 的合併公告</a>，實際順序是：</li></ul>
+<p>- <strong>2026-12-18</strong>：釋出 <code>4.1.5</code> 與 <code>4.2.0</code>（同批共修正 24 項漏洞）。 - <strong>2026-12-21</strong>：公開 CVE-2026-149407 與 ASF 官方事件公告。 - <strong>2026-12-22</strong>：於 oss-security 發布合併說明。</p>
+<p>同批修補的其他 23 項漏洞（例如同日更新、影響 Syncope 的 API 閘道元件 SRA 路由授權缺漏 CVE-2026-146684），目前沒有證據顯示被用於這次 ASF 入侵。</p>
+<figure class="section-figure"><picture><source media="(max-width: 640px)" srcset="images/fig-timeline-mobile.svg"><img src="images/fig-timeline.svg" alt="2026 年 12 月 ASF 安全事件發現、CVE 保留、Syncope 修補釋出、雙重官方公開與二次新聞擴散時序圖。" width="1200" height="390" loading="lazy" style="--ar-d:1200/390;--ar-m:720/1080" tabindex="0" role="button" aria-label="放大圖片：2026 年 12 月 ASF 安全事件發現、CVE 保留、Syncope 修補釋出、雙重官方公開與二次新聞擴散時序圖。"></picture><figcaption>2026 年 12 月 ASF 安全事件發現、CVE 保留、Syncope 修補釋出、雙重官方公開與二次新聞擴散時序圖。</figcaption></figure>
+<p>圖二：2026 年 12 月事件發現、修補與揭露時序。12 月 8 日為 ASF 發現未授權存取的日期，首次入侵日期尚未公開。資料：ASF 公告、CVE JSON、oss-security 與 Syncope 官方下載頁。</p>
+<hr>
+<h2 id="sec-5">四、互動工具：版本快查、修補檢核與揭露邊界</h2>
+<p>下方互動面板整理了 CVE-2026-149407 的受影響版本快查、升級前後的修補檢核清單，以及已確認與未公開資訊的邊界（無 JavaScript 時仍可參考前述〈先看重點〉與第 1、3 節）。</p>
+<hr>
+<h2 id="sec-6">五、檢查自家環境：三個重點區塊</h2>
+<p>想用這起事件回頭檢查自家環境，可以看以下三個部分（註：除標明官方事實者外，其餘為通用資安防禦原則，不代表 ASF 已公開採取或未採取的內部措施）。</p>
+<h3>1. 公開 Demo 與測試環境</h3>
+<p>帳密既然公開，登入成功就不再是可疑訊號，偵測重心要放在登入後的行為。</p>
+<ul><li><strong>偵測</strong>：網站應用程式防火牆（WAF）或反向代理是否出現連接器管理請求；Demo 主機是否對內網網段或陌生外部位址發起連線。</li><li><strong>防禦與治理</strong>：移除展示帳號建立／更新連接器的權限（entitlement）；環境定時重建、出站預設拒絕、不放真實憑證，並列入資產清冊，當成「可能已被攻陷的主機」來隔離。</li></ul>
+<h3>2. 連接器元件與行程邊界（CWE-653）</h3>
+<p>能改連接器設定的人，就能在主機上執行指令——這是應用程式權限與作業系統執行權沒有隔開的結果。</p>
+<ul><li><strong>偵測</strong>：盯住端點偵測（EDR）、Linux 稽核服務（auditd）或容器執行期紀錄（Syncope Core 的 Java 程序衍生 shell 或下載工具）；同時留意「有連接器測試請求卻無儲存紀錄」，以及 <code>bundles</code> 目錄的檔案完整性監控（FIM）。</li><li><strong>防禦與治理</strong>：以低權限帳號執行 Syncope Core，限制程序衍生與出站連線；修補結案時要附上「確認 CMD JAR 不存在且所有 Core 實例已重啟」的紀錄，不能只看版本號。</li></ul>
+<h3>3. 內部備份與憑證管理</h3>
+<p>備份集中歷史資料與各系統金鑰，一旦遭存取，影響往往超過最初的入侵點。偵測上應留意非備份服務帳號的列舉與大量讀取、身分與 SSO／VPN 的異常來源登入，以及憑證輪替後仍試圖使用舊憑證的紀錄。防禦則建議備份系統採獨立身分域、MFA 與金鑰分離加密，讀取權與還原權分開；平時建立「備份 → 內含憑證 → 擁有者 → 輪替程序」清冊，輪替時依暴露範圍評估並撤銷受影響的工作階段、API 權杖與 SSH／簽章金鑰。</p>
+<aside class="note"><p>重點：等出事才查誰還在用舊憑證，會拖慢輪替。平時就把對照清冊寫好，事件發生時才知道該先撤銷哪些鑰匙。</p></aside>
+<hr>
+<h2 id="sec-7">六、各媒體、機構與評論</h2>
+<p>以下分成「直接回應本次 ASF／CVE-2026-149407 事件」與「平行對照研究／歷史案例」兩組，並列出沒查到的部分。</p>
+<h3>直接回應本次事件</h3>
+<ul><li><strong>官方與技術來源</strong>：<a href="https://infra.apache.org/blog/security-notice-2026.html" target="_blank" rel="noopener noreferrer">ASF 官方安全公告</a>（2026-12-21）是最核心的事實依據；<a href="https://syncope.apache.org/security" target="_blank" rel="noopener noreferrer">Apache Syncope 官方安全頁</a>、<a href="https://www.cve.org/CVERecord?id=CVE-2026-149407" target="_blank" rel="noopener noreferrer">CVE-2026-149407 紀錄</a> 與 <a href="https://seclists.org/oss-sec/2026/q4/1275" target="_blank" rel="noopener noreferrer">oss-security 合併公告</a>（2026-12-22）補齊了 12 月 18 日修補版釋出、24 項漏洞總數與 JAR 檢查要求。</li><li><a href="https://thehackernews.com/2026/12/apache-software-foundation-breached-via.html" target="_blank" rel="noopener noreferrer">The Hacker News</a>（Swati Khandelwal，2026-12-30）：指出 <code>PR:H</code> 評分與公開 Demo 的風險落差，保留 ASF 尚未回答的缺口。</li><li><a href="https://www.bleepingcomputer.com/news/security/apache-software-foundation-discloses-breach-resets-credentials/" target="_blank" rel="noopener noreferrer">BleepingComputer</a>（Sergiu Gatlan，2026-12-30）：報導了憑證重設，以及 ASF「不認為原始碼受影響」的說法，但將修補釋出日誤寫為 12 月 21 日。</li><li><a href="https://www.csoonline.com/article/4265857/apache-software-foundation-data-breach-exposed-backups-and-credentials.html" target="_blank" rel="noopener noreferrer">CSO Online</a>（Lynn Greiner，2026-12-31）：強調升版後仍需確認元件移除，並提及同批其他漏洞的額外處置（例如 CVE-2026-138704 涉及輪替結構描述機密金鑰、CVE-2026-139813 涉及清除稽核紀錄與變更密碼；這些不是已知用於本案的漏洞）。</li><li><a href="https://www.scworld.com/brief/apache-software-foundation-discloses-security-breach-involving-internal-systems" target="_blank" rel="noopener noreferrer">SC Media</a>（2026-12-31）：短篇摘要，同樣延續 12 月 21 日修補日的寫法。</li><li><a href="https://www.techradar.com/pro/security/apache-software-foundation-reveals-data-breach-says-attackers-gained-access-to-internal-systems-and-backups" target="_blank" rel="noopener noreferrer">TechRadar Pro</a>（2026-12-31）：使用了較強的「stole」措辭，應退回官方「未授權存取」的範圍閱讀。</li><li><a href="https://labs.cloudsecurityalliance.org/research/csa-research-note-asf-syncope-demo-breach-cve-2026-149407-20/" target="_blank" rel="noopener noreferrer">Cloud Security Alliance（CSA）專題研究</a>（2026-12-30）：主張將 Demo、測試與沙盒納入正式攻擊面治理；同機構的 <a href="https://labs.cloudsecurityalliance.org/research/ciso-daily-briefing-20261230/" target="_blank" rel="noopener noreferrer">CISO Daily Briefing</a> 整理盤點清單（兩篇同源，不視為雙重獨立證據）。</li><li><a href="https://www.rescana.com/post/apache-software-foundation-breach-via-syncope-demo-patch-cve-2026-149407-now" target="_blank" rel="noopener noreferrer">Rescana 威脅研究</a>（2026-12-30）：區分「Apache 用戶的供應鏈信任風險」與「Syncope 自架用戶的具體漏洞」，屬商業資安業者分析。</li><li><a href="https://news.risky.biz/risky-bulletin-hackers-stole-two-google-ai-models/" target="_blank" rel="noopener noreferrer">Risky Bulletin</a>（Catalin Cimpanu，2026-12-30）：簡短收錄本案並引用 ASF 公告。</li><li><a href="https://www.ithome.com.tw/news/181828" target="_blank" rel="noopener noreferrer">iThome 專文</a>（張明德，2026-12-31）與當日 <a href="https://www.ithome.com.tw/news/181839" target="_blank" rel="noopener noreferrer">資安日報摘要</a>：繁中完整整理，標題採「遭存取」，可對照閱讀。</li><li>其他繁體中文整理：<a href="https://news.cnyes.com/news/id/6710214" target="_blank" rel="noopener noreferrer">鉅亨網（金色財經供稿）</a>、<a href="https://www.inote.tw/apache-syncope-cve-2026-149407-security-incident" target="_blank" rel="noopener noreferrer">海芋小站</a>、<a href="https://tw.tokenpost.com/news/blockchain/92201" target="_blank" rel="noopener noreferrer">TokenPost 繁中版</a>。</li></ul>
+<h3>平行對照研究／歷史案例（與本案無關聯）</h3>
+<ul><li><strong>非正式環境成為入口</strong>：<a href="https://www.microsoft.com/en-us/security/blog/2024/01/25/midnight-blizzard-guidance-for-responders-on-nation-state-attack/" target="_blank" rel="noopener noreferrer">Microsoft 2024 年 Midnight Blizzard 調查</a>（舊非正式測試租用戶中的一個帳號未啟用 MFA，攻擊者後續透過高權限 OAuth 應用進入企業環境），以及 <a href="https://labs.cloudsecurityalliance.org/research/csa-research-note-ai-agents-non-production-attack-surface-20/" target="_blank" rel="noopener noreferrer">CSA 2026-12-27 非正式環境攻擊面研究</a>。兩者僅作概念對照，沒有證據顯示本案涉及相同攻擊者或 AI 自主代理工具。</li><li><strong>備份集中機密與明文憑證風險</strong>：<a href="https://www.wiz.io/blog/38-terabytes-of-private-data-accidentally-exposed-by-microsoft-ai-researchers" target="_blank" rel="noopener noreferrer">Wiz Research 2023 年 Microsoft AI 38TB 暴露事件</a>、<a href="https://cybersecuritynews.com/citrix-cloud-breach" target="_blank" rel="noopener noreferrer">Cyber Security News 提及的 Citrix Cloud 備份暴露案</a>，以及 <a href="https://github.com/Combodo/iTop/security/advisories/GHSA-9mq5-349x-x427" target="_blank" rel="noopener noreferrer">Combodo iTop CVE-2024-51993</a>（取得備份或資料庫存取權者，可讀取部分設定錯誤使用者的明文密碼）。這些案例不能用來推論 ASF 的備份是明文儲存，或與 Citrix 案有關聯。</li></ul>
+<h3>沒查到或需保留的項目（截至 2027-01-01）</h3>
+<ul><li><strong>TWCERT/CC、資安人科技網與 The Register</strong>：未檢索到針對本案或 CVE-2026-149407 的獨立專文或警訊。</li><li><strong>科技新報（TechNews）</strong>：未能確認有無相關報導。</li><li><strong>CISA KEV（已知遭利用漏洞清單）</strong>：核對 <a href="https://raw.githubusercontent.com/cisagov/kev-data/develop/known_exploited_vulnerabilities.json" target="_blank" rel="noopener noreferrer">CISA 官方 KEV 資料集</a> <code>2026.12.31</code> 版（共 1,883 筆），未見 <code>CVE-2026-149407</code>。未收錄 KEV 仍不能排除遭利用。</li></ul>
+<hr>
+<h2 id="sec-8">製作說明</h2>
+<p>分工：Gemini Helium 統籌、撰稿、翻譯並製作雙版 SVG 與互動探索器；Codex（gpt-6.3-astra）查證外部報導與事實覆核；Claude Opus（透過 Claude Code 執行）選定風格與資安四面向分析架構並總編覆核；Nano Banana 製作無文字封面圖。各媒體對修補日期與「存取／竊取」說法不一，本文以 ASF 與 Syncope 維護者公告為準。</p>
+<hr>
+<h2 id="sec-9">來源清單</h2>
+<ol class="takeaways"><li><a href="https://infra.apache.org/blog/security-notice-2026.html" target="_blank" rel="noopener noreferrer">Apache Software Foundation Security Notice</a> — ASF Infrastructure（2026-12-21）</li><li><a href="https://www.cve.org/CVERecord?id=CVE-2026-149407" target="_blank" rel="noopener noreferrer">CVE-2026-149407 Official Record</a> / <a href="https://cveawg.mitre.org/api/cve/CVE-2026-149407" target="_blank" rel="noopener noreferrer">CVE JSON API</a> — Apache CNA &amp; CISA-ADP（2026-12-21）</li><li><a href="https://lists.apache.org/thread.html/jy2o8tkp6qcq3wdsb5tjll7mprtpl8cj" target="_blank" rel="noopener noreferrer">Apache Syncope Vendor Advisory (<code>dev@syncope.apache.org</code>)</a> — Francesco Chicchiriccò（2026-12-21）</li><li><a href="https://seclists.org/oss-sec/2026/q4/1275" target="_blank" rel="noopener noreferrer">Apache Syncope 4.2.0 / 4.1.5 Combined Announcement (24 CVEs fixed)</a> — oss-security（2026-12-22）</li><li><a href="https://syncope.apache.org/downloads" target="_blank" rel="noopener noreferrer">Apache Syncope Downloads</a> 與 <a href="https://syncope.apache.org/security" target="_blank" rel="noopener noreferrer">Apache Syncope Security</a> — Apache Syncope 專案</li><li><a href="https://nvd.nist.gov/vuln/detail/cve-2026-149407" target="_blank" rel="noopener noreferrer">NVD — CVE-2026-149407</a> — NIST NVD（2026-12-21）</li><li><a href="https://raw.githubusercontent.com/cisagov/kev-data/develop/known_exploited_vulnerabilities.json" target="_blank" rel="noopener noreferrer">CISA Known Exploited Vulnerabilities Catalog JSON (<code>2026.12.31</code>)</a> — CISA（2026-12-31）</li><li><a href="https://cybersecuritynews.com/apache-software-foundation-breach/" target="_blank" rel="noopener noreferrer">Apache Software Foundation Hacked via Public Demo, Exposing Internal Backups and Credentials</a> — Cyber Security News（2026-12-30）</li><li><a href="https://thehackernews.com/2026/12/apache-software-foundation-breached-via.html" target="_blank" rel="noopener noreferrer">Apache Software Foundation Breached via Public Syncope Demo, Exposing Backups and Credentials</a> — The Hacker News（2026-12-30）</li><li><a href="https://www.bleepingcomputer.com/news/security/apache-software-foundation-discloses-breach-resets-credentials/" target="_blank" rel="noopener noreferrer">Apache Software Foundation discloses breach, resets credentials</a> — BleepingComputer（2026-12-30）</li><li><a href="https://www.csoonline.com/article/4265857/apache-software-foundation-data-breach-exposed-backups-and-credentials.html" target="_blank" rel="noopener noreferrer">Apache Software Foundation data breach exposed backups and credentials</a> — CSO Online（2026-12-31）</li><li><a href="https://www.scworld.com/brief/apache-software-foundation-discloses-security-breach-involving-internal-systems" target="_blank" rel="noopener noreferrer">Apache Software Foundation discloses security breach involving internal systems</a> — SC Media（2026-12-31）</li><li><a href="https://www.techradar.com/pro/security/apache-software-foundation-reveals-data-breach-says-attackers-gained-access-to-internal-systems-and-backups" target="_blank" rel="noopener noreferrer">Apache Software Foundation reveals data breach, says attackers gained access to internal systems and backups</a> — TechRadar Pro（2026-12-31）</li><li><a href="https://labs.cloudsecurityalliance.org/research/csa-research-note-asf-syncope-demo-breach-cve-2026-149407-20/" target="_blank" rel="noopener noreferrer">ASF Syncope Demo Breach: Demo Environments as Attack Surface</a> — Cloud Security Alliance（2026-12-30）</li><li><a href="https://labs.cloudsecurityalliance.org/research/ciso-daily-briefing-20261230/" target="_blank" rel="noopener noreferrer">CISO Daily Briefing – December 30, 2026</a> — Cloud Security Alliance（2026-12-30）</li><li><a href="https://www.rescana.com/post/apache-software-foundation-breach-via-syncope-demo-patch-cve-2026-149407-now" target="_blank" rel="noopener noreferrer">Apache Software Foundation Breach Traced to Syncope Demo Instance</a> — Rescana（2026-12-30）</li><li><a href="https://news.risky.biz/risky-bulletin-hackers-stole-two-google-ai-models/" target="_blank" rel="noopener noreferrer">Risky Bulletin: Hackers stole two Google AI models</a> — Risky Business Media（2026-12-30）</li><li><a href="https://www.ithome.com.tw/news/181828" target="_blank" rel="noopener noreferrer">Apache軟體基金會遭駭，Syncope展示環境成入侵破口，備份與憑證遭存取</a> — iThome（張明德，2026-12-31）</li><li><a href="https://www.ithome.com.tw/news/181839" target="_blank" rel="noopener noreferrer">【資安日報】12月31日</a> — iThome（2026-12-31）</li><li><a href="https://news.cnyes.com/news/id/6710214" target="_blank" rel="noopener noreferrer">Apache基金會演示環境遭入侵，管理員憑據成為突破口</a> — 鉅亨網／金色財經供稿（2026-12-31）</li><li><a href="https://www.inote.tw/apache-syncope-cve-2026-149407-security-incident" target="_blank" rel="noopener noreferrer">Apache Syncope 資安事件｜CVE-2026-149407 修補指南</a> — 海芋小站（2026-12-31）</li><li><a href="https://tw.tokenpost.com/news/blockchain/92201" target="_blank" rel="noopener noreferrer">Apache軟體基金會部分內部基礎設施遭未授權存取，公開Syncope示範站成入口</a> — TokenPost 繁體中文版（2026-12-30）</li><li><a href="https://www.microsoft.com/en-us/security/blog/2024/01/25/midnight-blizzard-guidance-for-responders-on-nation-state-attack/" target="_blank" rel="noopener noreferrer">平行對照：Midnight Blizzard: Guidance for responders on nation-state attack</a> — Microsoft（2024-01-25）</li><li><a href="https://labs.cloudsecurityalliance.org/research/csa-research-note-ai-agents-non-production-attack-surface-20/" target="_blank" rel="noopener noreferrer">平行對照：Attackers Pick the Test Server: AI Agents and Non-Production Estates</a> — CSA（2026-12-27）</li><li><a href="https://www.wiz.io/blog/38-terabytes-of-private-data-accidentally-exposed-by-microsoft-ai-researchers" target="_blank" rel="noopener noreferrer">平行對照：38TB of data accidentally exposed by Microsoft AI researchers</a> — Wiz Research（2023-09-18）</li><li><a href="https://cybersecuritynews.com/citrix-cloud-breach" target="_blank" rel="noopener noreferrer">平行對照：Citrix Cloud breach</a> — Cyber Security News（原報導提及之平行類比）</li><li><a href="https://github.com/Combodo/iTop/security/advisories/GHSA-9mq5-349x-x427" target="_blank" rel="noopener noreferrer">平行對照：Combodo iTop CVE-2024-51993 (<code>GHSA-9mq5-349x-x427</code>)</a> — GitHub Security Advisory（2024-11-07）</li></ol>
+</article></main>
+<footer>
+<p>本頁為針對 ASF 2026-12-21 安全公告、CVE-2026-149407 與 Cyber Security News 報導的非官方深度導讀，原文版權屬各官方機構與原作者。本導讀的研究、翻譯、寫作、查證、審稿與封面插圖皆由 AI 模型完成，並非人類分析，未經人工逐句校稿（分工見文末〈製作說明〉）。內容資料截至 2027-01-01。</p>
+</footer>
+</div>
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="圖片放大檢視"><button type="button" aria-label="關閉放大檢視">關閉（Esc）</button></div>
+<script>
+(function(){
+  var box=document.getElementById('lightbox'), big=box.querySelector('img')||box.appendChild(document.createElement('img')), btn=box.querySelector('button'), last=null;
+  function open(img){last=img;big.src=img.currentSrc||img.src;big.alt=img.alt;box.classList.add('is-open');btn.focus();}
+  function close(){box.classList.remove('is-open');big.removeAttribute('src');if(last){last.focus();}}
+  document.querySelectorAll('figure img').forEach(function(img){
+    img.addEventListener('click',function(){open(img);});
+    img.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();open(img);}});
+  });
+  box.addEventListener('click',function(e){if(e.target===box||e.target===btn){close();}});
+  document.addEventListener('keydown',function(e){
+    if(!box.classList.contains('is-open'))return;
+    if(e.key==='Escape'){close();}
+    if(e.key==='Tab'){e.preventDefault();btn.focus();}
+  });
+})();
+</script>
+<script data-polish>
+(function () {
+  var EXPLORER_HTML =
+    '<section class="dg-explorer" aria-label="CVE-2026-149407 影響版本與查核探索器">' +
+    '  <div class="dg-explorer-title">CVE-2026-149407 版本快查與修補檢核</div>' +
+    '  <p class="dg-explorer-sub">依據 Apache Syncope 維護團隊公告與 CVE-2026-149407 官方紀錄整理（可用鍵盤左右鍵切換頁籤）。</p>' +
+    '  <div class="dg-tabs" role="tablist" aria-label="檢視分頁">' +
+    '    <button class="dg-tab" role="tab" id="tab-ver" aria-controls="panel-ver" aria-selected="true" tabindex="0">版本風險快查</button>' +
+    '    <button class="dg-tab" role="tab" id="tab-check" aria-controls="panel-check" aria-selected="false" tabindex="-1">修補檢核清單</button>' +
+    '    <button class="dg-tab" role="tab" id="tab-bound" aria-controls="panel-bound" aria-selected="false" tabindex="-1">已確認 vs 未公開</button>' +
+    '  </div>' +
+    '  <div class="dg-panel is-active" id="panel-ver" role="tabpanel" aria-labelledby="tab-ver">' +
+    '    <h4>選擇你目前使用的 Apache Syncope 分支</h4>' +
+    '    <div class="dg-ver-row">' +
+    '      <label for="dg-ver-select" style="font-weight:700;align-self:center;">版本分支：</label>' +
+    '      <select id="dg-ver-select" class="dg-ver-select">' +
+    '        <option value="3.0">3.0.x（3.0.0-M0 至 3.0.16）</option>' +
+    '        <option value="4.0">4.0.x（4.0.0-M0 至 4.0.9）</option>' +
+    '        <option value="4.1-old">4.1.x（4.1.0-M0 至 4.1.4）</option>' +
+    '        <option value="4.1-fixed">4.1.5 或 4.2.0（官方修補版）</option>' +
+    '        <option value="other-ver">其他 Syncope 版本（非列舉範圍）</option>' +
+    '        <option value="none">未使用 Syncope</option>' +
+    '      </select>' +
+    '    </div>' +
+    '    <div class="dg-ver-result" aria-live="polite"></div>' +
+    '    <p style="font-size:0.86rem;margin-top:0.65rem;">註：CVE 紀錄將列舉範圍以外的版本預設標為 <code>unaffected</code>，但官方仍要求所有版本檢查 CMD JAR。</p>' +
+    '  </div>' +
+    '  <div class="dg-panel" id="panel-check" role="tabpanel" aria-labelledby="tab-check">' +
+    '    <h4>為什麼只看版本號不夠？</h4>' +
+    '    <p>新版不再預設附帶 ConnId CMD 連接器，但既有部署仍可能殘留該元件。完成下列查核才算修補完成：</p>' +
+    '    <div class="dg-checklist">' +
+    '      <label><input type="checkbox"> <span>盤點所有 Syncope 部署（含 Demo、測試、使用者驗收測試環境），確認版本是否落於受影響範圍。</span></label>' +
+    '      <label><input type="checkbox"> <span>將受影響系統升級至 <strong>4.1.5</strong> 或 <strong>4.2.0</strong>（官方 2026-12-18 釋出）。</span></label>' +
+    '      <label><input type="checkbox"> <span>在<strong>所有版本（含升級後）</strong>檢查設定的 <code>bundles</code> 目錄，若存在 ConnId CMD JAR 檔就移除。</span></label>' +
+    '      <label><input type="checkbox"> <span>重新啟動所有 <strong>Syncope Core</strong> 實例，確保記憶體中不再載入舊元件。</span></label>' +
+    '      <label><input type="checkbox"> <span>清查對外公開的展示環境：是否提供預設管理員帳密、能否連通內網或備份網段。</span></label>' +
+    '      <label><input type="checkbox"> <span>若曾持有受影響高權限環境，回溯 Core 程序是否衍生非預期子程序，並依暴露範圍評估憑證輪替。</span></label>' +
+    '    </div>' +
+    '    <div class="dg-check-summary" aria-live="polite"></div>' +
+    '  </div>' +
+    '  <div class="dg-panel" id="panel-bound" role="tabpanel" aria-labelledby="tab-bound">' +
+    '    <h4>資訊可信度與揭露邊界</h4>' +
+    '    <div class="dg-status-grid">' +
+    '      <div class="dg-status-item"><span class="dg-badge dg-badge-ok">已確認</span><p><strong>2026-12-08 發現未授權存取</strong>，追查至公開 Syncope Demo 實例；部分內部系統、備份與其中的憑證遭存取。</p></div>' +
+    '      <div class="dg-status-item"><span class="dg-badge dg-badge-ok">已確認</span><p>Demo 已下線、存取路徑已關閉、可能暴露憑證已更換；ASF 已聯繫需採取行動的專案與相關方，若情況有變將再通知其他對象。</p></div>' +
+    '      <div class="dg-status-item"><span class="dg-badge dg-badge-warn">當前判斷</span><p>ASF 表示「不認為」任何專案原始碼或正式釋出版本受影響（不等於已證實零影響）。</p></div>' +
+    '      <div class="dg-status-item"><span class="dg-badge dg-badge-risk">未公開／未證實</span><p>首次入侵時間、實際操作與後續存取路徑、受影響系統清單、資料量、是否遭複製外傳、憑證種類與是否已遭濫用、攻擊者身分。</p></div>' +
+    '    </div>' +
+    '  </div>' +
+    '</section>';
+
+  function mountExplorer() {
+    if (document.querySelector('.dg-explorer')) return;
+    var headings = Array.prototype.slice.call(document.querySelectorAll('h2'));
+    var targetH2 = headings.find(function (h) { return h.textContent.indexOf('四、互動工具') !== -1; });
+    if (!targetH2) return;
+    var anchor = targetH2.nextElementSibling || targetH2;
+    var wrap = document.createElement('div');
+    wrap.innerHTML = EXPLORER_HTML;
+    anchor.insertAdjacentElement('afterend', wrap.firstElementChild);
+  }
+
+  function initTabs(root) {
+    var tabs = Array.prototype.slice.call(root.querySelectorAll('.dg-tab'));
+    var panels = Array.prototype.slice.call(root.querySelectorAll('.dg-panel'));
+    if (!tabs.length) return;
+    function activate(tab) {
+      var targetId = tab.getAttribute('aria-controls');
+      tabs.forEach(function (t) {
+        var selected = t === tab;
+        t.setAttribute('aria-selected', selected ? 'true' : 'false');
+        t.setAttribute('tabindex', selected ? '0' : '-1');
+      });
+      panels.forEach(function (p) {
+        p.classList.toggle('is-active', p.id === targetId);
+      });
+    }
+    tabs.forEach(function (tab, idx) {
+      tab.addEventListener('click', function () { activate(tab); });
+      tab.addEventListener('keydown', function (e) {
+        var next = null;
+        if (e.key === 'ArrowRight') next = tabs[(idx + 1) % tabs.length];
+        if (e.key === 'ArrowLeft') next = tabs[(idx - 1 + tabs.length) % tabs.length];
+        if (e.key === 'Home') next = tabs[0];
+        if (e.key === 'End') next = tabs[tabs.length - 1];
+        if (next) { e.preventDefault(); next.focus(); activate(next); }
+      });
+    });
+  }
+
+  function initChecklist(root) {
+    var boxes = Array.prototype.slice.call(root.querySelectorAll('input[type="checkbox"]'));
+    var summary = root.querySelector('.dg-check-summary');
+    if (!boxes.length || !summary) return;
+    function update() {
+      var done = boxes.filter(function (b) { return b.checked; }).length;
+      summary.textContent = done === boxes.length
+        ? '已完成 ' + done + ' / ' + boxes.length + ' 項核心查核（仍需依內部資產盤點結果追蹤其他相依服務）。'
+        : '目前進度：' + done + ' / ' + boxes.length + ' 項已完成';
+    }
+    boxes.forEach(function (b) { b.addEventListener('change', update); });
+    update();
+  }
+
+  function initVersionChecker(root) {
+    var sel = root.querySelector('.dg-ver-select');
+    var out = root.querySelector('.dg-ver-result');
+    if (!sel || !out) return;
+    var messages = {
+      '3.0': '<span class="dg-badge dg-badge-risk">受影響</span> <strong>Apache Syncope 3.0.0-M0 至 3.0.16</strong><br>CVE-2026-149407 列為受影響範圍。官方建議升級至 <strong>4.1.5 或 4.2.0</strong>；若暫無法跨大版升級，必須檢查 bundles 目錄是否殘留 ConnId CMD 連接器 JAR 檔，若有就移除並重啟所有 Core 實例。',
+      '4.0': '<span class="dg-badge dg-badge-risk">受影響</span> <strong>Apache Syncope 4.0.0-M0 至 4.0.9</strong><br>CVE-2026-149407 列為受影響範圍。官方建議升級至 <strong>4.1.5 或 4.2.0</strong>；無論是否升級，皆應檢查 bundles 目錄、移除 ConnId CMD JAR 並重啟所有 Core 實例。',
+      '4.1-old': '<span class="dg-badge dg-badge-risk">受影響</span> <strong>Apache Syncope 4.1.0-M0 至 4.1.4</strong><br>屬受影響版本。請升級至 <strong>4.1.5</strong>（或 4.2.0），並於升級後確認 bundles 目錄內已無 ConnId CMD 連接器 JAR，接著重啟所有 Core 實例。',
+      '4.1-fixed': '<span class="dg-badge dg-badge-ok">預設移除元件</span> <strong>Apache Syncope 4.1.5 / 4.2.0</strong><br>官方修補版已不再預設內含 ConnId CMD 連接器。<strong>但請注意</strong>：CVE 公告明確要求「即使升級後」仍應檢查設定的 bundles 目錄，確認舊有 JAR 未殘留，必要時移除並重啟所有 Core 實例。',
+      'other-ver': '<span class="dg-badge dg-badge-warn">未列於受影響範圍</span> <strong>其他 Syncope 版本</strong><br>CVE 紀錄將列舉範圍以外的版本預設標為 <code>unaffected</code>，但官方公告仍要求<strong>所有版本</strong>檢查 bundles 目錄是否殘留 CMD 連接器 JAR，若有就移除並重啟 Core 實例。',
+      'none': '<span class="dg-badge dg-badge-ok">不受 Syncope 影響</span> <strong>未使用 Apache Syncope</strong><br>本次產品漏洞僅針對特定版本的 Apache Syncope，不會因為使用 Apache HTTP Server 等其他專案就自動命中。建議同步檢視其他對外 Demo／測試環境的權限與隔離。'
+    };
+    function render() { out.innerHTML = messages[sel.value] || messages['none']; }
+    sel.addEventListener('change', render);
+    render();
+  }
+
+  function boot() {
+    mountExplorer();
+    document.querySelectorAll('.dg-explorer').forEach(function (el) {
+      initTabs(el);
+      initChecklist(el);
+      initVersionChecker(el);
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+})();
+
+</script>
+</body>
+</html>

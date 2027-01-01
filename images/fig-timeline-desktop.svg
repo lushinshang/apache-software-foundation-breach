@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 390" role="img" aria-label="事件發現、修補與揭露時序（2026 年 12 月）">
+<style>
+  text { font-family: 'PingFang TC','Hiragino Sans CNS','Noto Sans TC','Microsoft JhengHei',sans-serif; }
+  .fade { opacity: 0.35; animation: reveal 0.4s ease-out forwards; }
+  .d1 { animation-delay: 0.05s; }
+  .d2 { animation-delay: 0.2s; }
+  .d3 { animation-delay: 0.35s; }
+  .d4 { animation-delay: 0.5s; }
+  .d5 { animation-delay: 0.65s; }
+  .flow { stroke-dasharray: 10 8; animation: dash 0.9s ease-out 0.1s 1 forwards; }
+  @keyframes reveal { from { opacity: 0.35; } to { opacity: 1; } }
+  @keyframes dash { from { stroke-dashoffset: 36; } to { stroke-dashoffset: 0; } }
+  @media (prefers-reduced-motion: reduce) {
+    .fade { animation: none !important; opacity: 1 !important; }
+    .flow { animation: none !important; stroke-dasharray: none !important; }
+  }
+</style>
+<rect width="1200" height="390" rx="12" fill="#f5f7f9" stroke="#d4dce4" stroke-width="2"/>
+<text x="45" y="54" font-size="28" font-weight="800" fill="#11161d">事件發現、修補與揭露時序（2026 年 12 月）</text>
+<line class="fade d1" x1="80" y1="170" x2="1120" y2="170" stroke="#94a3b8" stroke-width="5" stroke-linecap="round"/>
+<g class="fade d1">
+  <rect x="62" y="102" width="116" height="40" rx="6" fill="#991b1b"/>
+  <text x="120" y="129" text-anchor="middle" font-size="20" font-weight="800" fill="#ffffff">12/08</text>
+  <circle cx="120" cy="170" r="12" fill="#991b1b" stroke="#ffffff" stroke-width="3"/>
+  <rect x="12" y="205" width="216" height="130" rx="8" fill="#ffffff" stroke="#991b1b" stroke-width="2"/>
+  <text x="120" y="246" text-anchor="middle" font-size="19" font-weight="800" fill="#11161d">ASF 發現異常存取</text>
+  <text x="120" y="282" text-anchor="middle" font-size="17" fill="#374151">追查至公開 Synco</text>
+  <text x="120" y="310" text-anchor="middle" font-size="17" fill="#374151">pe 展示實例</text>
+</g>
+<g class="fade d2">
+  <rect x="302" y="102" width="116" height="40" rx="6" fill="#1f5f99"/>
+  <text x="360" y="129" text-anchor="middle" font-size="20" font-weight="800" fill="#ffffff">12/10</text>
+  <circle cx="360" cy="170" r="12" fill="#1f5f99" stroke="#ffffff" stroke-width="3"/>
+  <rect x="252" y="205" width="216" height="130" rx="8" fill="#ffffff" stroke="#1f5f99" stroke-width="2"/>
+  <text x="360" y="246" text-anchor="middle" font-size="19" font-weight="800" fill="#11161d">保留 CVE 編號</text>
+  <text x="360" y="282" text-anchor="middle" font-size="17" fill="#374151">CVE-2026-14</text>
+  <text x="360" y="310" text-anchor="middle" font-size="17" fill="#374151">9407 正式保留</text>
+</g>
+<g class="fade d3">
+  <rect x="542" y="102" width="116" height="40" rx="6" fill="#006154"/>
+  <text x="600" y="129" text-anchor="middle" font-size="20" font-weight="800" fill="#ffffff">12/18</text>
+  <circle cx="600" cy="170" r="12" fill="#006154" stroke="#ffffff" stroke-width="3"/>
+  <rect x="492" y="205" width="216" height="130" rx="8" fill="#ffffff" stroke="#006154" stroke-width="2"/>
+  <text x="600" y="246" text-anchor="middle" font-size="19" font-weight="800" fill="#11161d">Syncope 修補釋出</text>
+  <text x="600" y="282" text-anchor="middle" font-size="17" fill="#374151">發布 4.1.5 與 </text>
+  <text x="600" y="310" text-anchor="middle" font-size="17" fill="#374151">4.2.0 移除預設元件</text>
+</g>
+<g class="fade d4">
+  <rect x="782" y="102" width="116" height="40" rx="6" fill="#006154"/>
+  <text x="840" y="129" text-anchor="middle" font-size="20" font-weight="800" fill="#ffffff">12/21</text>
+  <circle cx="840" cy="170" r="12" fill="#006154" stroke="#ffffff" stroke-width="3"/>
+  <rect x="732" y="205" width="216" height="130" rx="8" fill="#ffffff" stroke="#006154" stroke-width="2"/>
+  <text x="840" y="246" text-anchor="middle" font-size="19" font-weight="800" fill="#11161d">雙重官方公開</text>
+  <text x="840" y="282" text-anchor="middle" font-size="17" fill="#374151">ASF 公告、CVE </text>
+  <text x="840" y="310" text-anchor="middle" font-size="17" fill="#374151">與 CISA 評分同日發布</text>
+</g>
+<g class="fade d5">
+  <rect x="1022" y="102" width="116" height="40" rx="6" fill="#9a3412"/>
+  <text x="1080" y="129" text-anchor="middle" font-size="20" font-weight="800" fill="#ffffff">12/30</text>
+  <circle cx="1080" cy="170" r="12" fill="#9a3412" stroke="#ffffff" stroke-width="3"/>
+  <rect x="972" y="205" width="216" height="130" rx="8" fill="#ffffff" stroke="#9a3412" stroke-width="2"/>
+  <text x="1080" y="246" text-anchor="middle" font-size="19" font-weight="800" fill="#11161d">二次新聞擴散</text>
+  <text x="1080" y="282" text-anchor="middle" font-size="17" fill="#374151">Cyber Secur</text>
+  <text x="1080" y="310" text-anchor="middle" font-size="17" fill="#374151">ity News 等媒體報導</text>
+</g>
+</svg>
